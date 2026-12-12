@@ -231,10 +231,3 @@ Because `P_useful = D * config.v_cruise + m_current * config.g * vertical_speed`
 - **No Automated Tests or Packaging**: No test suite (`pytest`), lockfile/`pyproject.toml`, or CLI parameterization is present.
 
 ---
-
-## Recommended Engineering Next Steps
-
-1. **Fix Descent Sign**: Negate `config.descent_rate` in [`hydrogen.py`](hydrogen.py) (`-config.descent_rate`) or define `descent_rate = -5.0` consistently, and verify descent energy/power clamping behavior.
-2. **Centralize Parameters**: Reference `config.dt` in [`hydrogen.py`](hydrogen.py) and parameterize takeoff runway length (`runway_length_m = 800.0`) in [`config.py`](config.py).
-3. **Refactor to Pure Functions**: Wrap calculations in callable functions (e.g., `compute_aero(cfg)`, `simulate_mission(cfg)`, `size_fuel_cell(cfg, aero_res, mission_res)`) with an `if __name__ == "__main__":` guard in [`main.py`](main.py) to enable parametric sweeps and `pytest` unit tests.
-4. **Expand Mass & Thermal Closure**: Add $\text{H}_2$ tank gravimetric index, motor/electronics specific power, radiator/BoP mass, and payload + OEW budget validation against `MTOW`.
