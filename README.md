@@ -131,10 +131,10 @@ gcc -std=c11 -Wall -Wextra -Werror -Wpedantic -O2 pemfc_sim.c -lm -o pemfc_sim
 
 *(Also compiles cleanly with `clang` and `-fsanitize=address,undefined`.)*
 
-**Windows 64-bit `.exe` (MinGW-w64 cross-compile from Linux, statically linked):**
+**Windows 64-bit `.exe` (MinGW-w64 cross-compile from Linux, statically linked & stripped):**
 
 ```bash
-x86_64-w64-mingw32-gcc -std=c11 -Wall -Wextra -Werror -Wpedantic -O2 -static pemfc_sim.c -lm -o pemfc_sim.exe
+x86_64-w64-mingw32-gcc -std=c11 -Wall -Wextra -Werror -Wpedantic -O2 -s -static pemfc_sim.c -lm -o pemfc_sim.exe
 ```
 
 *(Links only standard Windows system DLLs `KERNEL32.dll` and `msvcrt.dll`.)*
@@ -142,13 +142,13 @@ x86_64-w64-mingw32-gcc -std=c11 -Wall -Wextra -Werror -Wpedantic -O2 -static pem
 ### Run Simulation, Interactive Input & Self-Tests
 
 ```bash
-# Baseline run (matches legacy/main.py; use pemfc_sim.exe on Windows)
+# Interactive mode (default when run with no args or double-clicked on Windows)
 ./pemfc_sim
 
-# Interactive prompt mode (press Enter on any field to keep its default)
-./pemfc_sim -i
+# Non-interactive baseline run (matches legacy/main.py; use pemfc_sim.exe on Windows)
+./pemfc_sim --defaults
 
-# Override parameters directly via CLI flags
+# Override parameters directly via CLI flags (add -i to also prompt interactively)
 ./pemfc_sim --range-km 600 --v-cruise 105 --rho 1.112 --mass 9000 --ld 14.0 --fc-eff 0.55
 
 # Run with corrected negative descent vertical speed
@@ -158,9 +158,9 @@ x86_64-w64-mingw32-gcc -std=c11 -Wall -Wextra -Werror -Wpedantic -O2 -static pem
 ./pemfc_sim --test
 ```
 
-#### Interactive Mode (`-i` / `--interactive`)
+#### Interactive Mode (Default on No Args & Windows Double-Click)
 
-Running `./pemfc_sim -i` (or `pemfc_sim.exe -i` on Windows) prompts sequentially for the 11 user-configurable parameters (flight, aerodynamics, mass, and all 4 efficiencies separately). Press `Enter` to keep the shown default; out-of-range values (such as efficiencies outside `(0, 1]`) are rejected and re-prompted safely:
+Running `./pemfc_sim` or `pemfc_sim.exe` with no CLI arguments (including double-clicking `pemfc_sim.exe` in Windows Explorer or launching it from `cmd.exe` / PowerShell) prompts sequentially for the 11 user-configurable parameters (flight, aerodynamics, mass, and all 4 efficiencies separately). When double-clicked in its own Windows console window, `pemfc_sim.exe` also waits for `Press Enter to exit...` after printing results so the window stays open; when run from an existing `cmd.exe` or PowerShell terminal, it exits cleanly back to the shell prompt. Pass `--defaults` (or `--batch`) to skip prompts, or press `Enter` on any prompt to keep the shown default; out-of-range values (such as efficiencies outside `(0, 1]`) are rejected and re-prompted safely:
 
 ```text
 === Aircraft & Mission Input Configuration (press Enter to keep default) ===
@@ -182,7 +182,9 @@ Running `./pemfc_sim -i` (or `pemfc_sim.exe -i` on Windows) prompts sequentially
 ```text
 Usage: ./pemfc_sim [OPTIONS]
 Mode Options:
-  -i, --interactive   Prompt interactively for flight, aero & efficiency inputs
+  (no args)           Prompt interactively for flight, aero & efficiency inputs
+  -i, --interactive   Force interactive prompts even when combined with flags
+  --defaults, --batch Run non-interactively using default configuration
   --fix-descent       Negate descent vertical speed during Descent phase
   --test              Run built-in unit & parity self-tests
   -h, --help          Show this help message
@@ -207,7 +209,7 @@ Configuration Overrides:
 
 ## Baseline Output & Comparison
 
-Running `./pemfc_sim` with default parameters reproduces [`legacy/main.py`](legacy/main.py):
+Running `./pemfc_sim --defaults` (or pressing `Enter` on all prompts) reproduces [`legacy/main.py`](legacy/main.py):
 
 ```text
 
@@ -243,7 +245,7 @@ Estimated mass: 2173.10 kg
 
 ### Effect of `--fix-descent`
 
-| Metric | Legacy Parity (`./pemfc_sim`) | Corrected Descent (`./pemfc_sim --fix-descent`) |
+| Metric | Legacy Parity (`./pemfc_sim --defaults`) | Corrected Descent (`./pemfc_sim --fix-descent`) |
 | :--- | :--- | :--- |
 | `Ascent` $\text{H}_2$ | `11.027 kg` | `11.027 kg` |
 | `Cruise` $\text{H}_2$ | `52.471 kg` | `52.471 kg` |

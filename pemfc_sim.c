@@ -16,6 +16,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <io.h>
+#include <windows.h>
+#endif
+
 /* =========================================================================
  * Configuration (matches legacy/config.py defaults)
  * ========================================================================= */
@@ -428,7 +434,9 @@ static FuelCellResults fuel_cell_size(const AircraftConfig *cfg,
 static void print_usage(const char *prog) {
     printf("Usage: %s [OPTIONS]\n"
            "Mode Options:\n"
-           "  -i, --interactive   Prompt interactively for flight, aero & efficiency inputs\n"
+           "  (no args)           Prompt interactively for flight, aero & efficiency inputs\n"
+           "  -i, --interactive   Force interactive prompts even when combined with flags\n"
+           "  --defaults, --batch Run non-interactively using default configuration\n"
            "  --fix-descent       Negate descent vertical speed during Descent phase\n"
            "  --test              Run built-in unit & parity self-tests\n"
            "  -h, --help          Show this help message\n"
@@ -474,7 +482,7 @@ static bool parse_args(int argc, const char * const *argv, AircraftConfig *cfg,
                        FILE *err_stream) {
     *show_help = false;
     *run_tests = false;
-    *interactive = false;
+    *interactive = (argc == 1);
 
     for (int i = 1; i < argc; ++i) {
         const char *arg = argv[i];
@@ -488,6 +496,10 @@ static bool parse_args(int argc, const char * const *argv, AircraftConfig *cfg,
         }
         if (strcmp(arg, "--interactive") == 0 || strcmp(arg, "-i") == 0) {
             *interactive = true;
+            continue;
+        }
+        if (strcmp(arg, "--defaults") == 0 || strcmp(arg, "--batch") == 0) {
+            *interactive = false;
             continue;
         }
         if (strcmp(arg, "--fix-descent") == 0) {
@@ -724,6 +736,16 @@ static int run_self_tests(void) {
         const HydrogenResults h2_high_eff = hydrogen_simulate(&base);
         ASSERT_TRUE(failures, h2_high_eff.total_h2_kg < h2.total_h2_kg);
 
+        /* Zero-arg defaults to interactive; --defaults disables prompts */
+        const char *argv_zero[] = {"pemfc_sim"};
+        parsed = config_default();
+        ASSERT_TRUE(failures, parse_args(1, argv_zero, &parsed, &help, &tests, &inter, stderr));
+        ASSERT_TRUE(failures, !help && !tests && inter);
+
+        const char *argv_def[] = {"pemfc_sim", "--defaults"};
+        ASSERT_TRUE(failures, parse_args(2, argv_def, &parsed, &help, &tests, &inter, stderr));
+        ASSERT_TRUE(failures, !help && !tests && !inter);
+
         /* Separate --m0 overrides m0_kg without overwriting mtow_kg */
         const char *argv_m0[] = {"pemfc_sim", "--mtow", "9000", "--m0", "8500"};
         parsed = config_default();
@@ -753,29 +775,59 @@ static int run_self_tests(void) {
  * Main Simulation Runner
  * ========================================================================= */
 
+static bool launched_in_own_console(void) {
+#ifdef _WIN32
+    if (!_isatty(_fileno(stdin)) || !_isatty(_fileno(stdout))) {
+        return false;
+    }
+    DWORD pids[2] = {0, 0};
+    return GetConsoleProcessList(pids, 2) == 1;
+#else
+    return false;
+#endif
+}
+
+static void wait_if_own_console(bool own_console) {
+    if (!own_console || feof(stdin)) {
+        return;
+    }
+    printf("\nPress Enter to exit...");
+    fflush(stdout);
+    int ch = 0;
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+    }
+}
+
 int main(int argc, char **argv) {
     AircraftConfig cfg = config_default();
     bool show_help = false;
     bool run_tests = false;
     bool interactive = false;
+    const bool own_console = launched_in_own_console();
 
     if (!parse_args(argc, (const char * const *)argv, &cfg,
                     &show_help, &run_tests, &interactive, stderr)) {
         print_usage(argv[0]);
+        wait_if_own_console(own_console);
         return 1;
     }
     if (show_help) {
         print_usage(argv[0]);
+        wait_if_own_console(own_console);
         return 0;
     }
     if (run_tests) {
-        return run_self_tests();
+        const int rc = run_self_tests();
+        wait_if_own_console(own_console);
+        return rc;
     }
     if (interactive && !prompt_user_inputs(&cfg)) {
+        wait_if_own_console(own_console);
         return 1;
     }
     if (!config_validate(&cfg)) {
         fprintf(stderr, "Error: invalid configuration parameters.\n");
+        wait_if_own_console(own_console);
         return 1;
     }
 
@@ -812,6 +864,8 @@ int main(int argc, char **argv) {
     printf("\n========== PEMFC ==========\n");
     printf("Nominal power: %.2f kW\n", fc.p_fuel_cell_kw);
     printf("Estimated mass: %.2f kg\n", fc.m_fuel_cell_kg);
+    fflush(stdout);
 
+    wait_if_own_console(own_console);
     return 0;
 }
