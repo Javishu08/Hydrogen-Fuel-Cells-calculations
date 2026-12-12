@@ -2,7 +2,6 @@ import config
 import aero
 import hydrogen
 import fuel_cell
-import cooling
 
 print("\n========== MISSION ==========")
 
@@ -37,8 +36,3 @@ print("\n========== PEMFC ==========")
 
 print("Nominal power:", round(fuel_cell.P_fuel_cell, 2), "kW")
 print("Estimated mass:", round(fuel_cell.m_fuel_cell, 2), "kg")
-
-print("\n========== COOLING SYSTEM ==========")
-print("Heat to remove:", cooling.Q_dot / 1000, "kW")
-print("Coolant mass flow:", round(cooling.m_dot_coolant, 2), "kg/s")
-print("Coolant mass flow:", round(cooling.m_dot_coolant_h, 2), "kg/h")
