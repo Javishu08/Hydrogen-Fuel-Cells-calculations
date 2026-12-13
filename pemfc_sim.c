@@ -240,9 +240,7 @@ static void apply_field_value(AircraftConfig *cfg, const InputFieldSpec *spec, d
     }
 }
 
-/* =========================================================================
- * Cruise & Takeoff Aerodynamics (matches legacy/aero.py)
- * ========================================================================= */
+/*Cruise & Takeoff Aerodynamics (matches legacy/aero.py) */
 
 typedef struct {
     double weight_n;
@@ -288,9 +286,7 @@ static AeroResults aero_compute(const AircraftConfig *cfg) {
     return res;
 }
 
-/* =========================================================================
- * Time-Stepped Mission Fuel Integration (matches legacy/hydrogen.py)
- * ========================================================================= */
+/* Time-Stepped Mission Fuel Integration (matches legacy/hydrogen.py) */
 
 typedef enum {
     PHASE_ASCENT = 0,
@@ -405,9 +401,7 @@ static HydrogenResults hydrogen_simulate(const AircraftConfig *cfg) {
     return res;
 }
 
-/* =========================================================================
- * PEMFC Stack Sizing (matches legacy/fuel_cell.py)
- * ========================================================================= */
+/* PEMFC Stack Sizing (matches legacy/fuel_cell.py) */
 
 typedef struct {
     double p_required_kw;
@@ -427,9 +421,7 @@ static FuelCellResults fuel_cell_size(const AircraftConfig *cfg,
     return res;
 }
 
-/* =========================================================================
- * User Input Helpers (Interactive Prompts & CLI Argument Parsing)
- * ========================================================================= */
+/*  User Input Helpers (Interactive Prompts & CLI Argument Parsing) */
 
 static void print_usage(const char *prog) {
     printf("Usage: %s [OPTIONS]\n"
@@ -597,9 +589,7 @@ static bool prompt_user_inputs(AircraftConfig *cfg) {
     return true;
 }
 
-/* =========================================================================
- * Built-in Self-Tests (--test)
- * ========================================================================= */
+/* Built-in Self-Tests (--test) */
 
 #define ASSERT_TRUE(failures, cond)                                            \
     do {                                                                       \
@@ -771,9 +761,7 @@ static int run_self_tests(void) {
     return 0;
 }
 
-/* =========================================================================
- * Main Simulation Runner
- * ========================================================================= */
+/*  Main Simulation Runner */
 
 static bool launched_in_own_console(void) {
 #ifdef _WIN32
